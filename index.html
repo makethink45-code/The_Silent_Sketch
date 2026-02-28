@@ -1,1 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Silent Sketch | Najim</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-storage-compat.js"></script>
+    <script src="config.js"></script>
 
+    <link href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css" rel="stylesheet">
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script type="text/javascript">
+   (function() {
+      // Yahan apna EmailJS Public Key dalna hoga baad me
+      emailjs.init("DEaov3L69XeYlWAwg"); 
+   })();
+</script>
+    <style>
+        body { background: #050505; color: white; font-family: 'Georgia', serif; overflow-x: hidden; }
+        .sidebar { transform: translateX(-105%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); z-index: 2000; }
+        .sidebar.active { transform: translateX(0); }
+        #overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); z-index: 1500; }
+        .sidebar-footer { position: absolute; bottom: 0; left: 0; right: 0; background: #0a0a0a; border-top: 1px solid #1a1a1a; }
+        .comments-container { max-height: 300px; overflow-y: auto; padding-right: 8px; }
+        .comments-container::-webkit-scrollbar { width: 3px; }
+        .comments-container::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+        .comment-input { background: transparent; border-bottom: 1px solid #333; outline: none; transition: 0.3s; width: 100%; }
+        .comment-input:focus { border-color: #666; }
+                /* --- Premium Smooth Animations --- */
+        @keyframes fadeUp {
+            0% { opacity: 0; transform: translateY(30px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up-card {
+            animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0; /* Start hidden */
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="overlay" onclick="toggleSidebar()"></div>
+
+    <div id="sidebar" class="sidebar fixed inset-y-0 left-0 w-72 bg-zinc-900 flex flex-col">
+        <div class="p-8 flex-1 overflow-y-auto pb-40">
+            <div class="flex justify-between items-center mb-10 text-zinc-500">
+                <h3 class="text-[10px] tracking-[0.3em] uppercase font-sans">Index</h3>
+                <button onclick="toggleSidebar()" class="text-xl">✕</button>
+            </div>
+            <ul id="sidebarTitles" class="space-y-5 text-sm text-gray-400 font-sans"></ul>
+        </div>
+        
+        <div class="sidebar-footer p-8 cursor-pointer hover:bg-zinc-800 transition-all" onclick="window.location.href='about.html'">
+            <h3 class="text-[10px] tracking-widest text-zinc-400 uppercase font-bold mb-4 font-sans">About the Author ➔</h3>
+            <div id="aboutImages" class="flex gap-2"></div>
+        </div>
+    </div>
+
+    <div class="p-4">
+        <header class="relative flex items-center justify-center py-12 px-2 max-w-5xl mx-auto">
+            <button onclick="toggleSidebar()" class="absolute left-1 text-3xl text-zinc-500 hover:text-white transition-all p-2 menu-btn">☰</button>
+            <div class="text-center">
+                <h1 class="text-2xl md:text-4xl tracking-[0.4em] uppercase font-light header-title">The Silent Sketch</h1>
+                <div class="h-[1px] w-12 bg-zinc-800 mx-auto mt-6"></div>
+            </div>
+               </header>
+
+                <div class="max-w-5xl mx-auto px-2 mb-8 flex items-center justify-end gap-2">
+            
+            <input type="text" id="userSearchInput" oninput="runUserSearch(this.value)" placeholder="🔍 Search sketches..." class="flex-1 max-w-xs bg-[#0a0a0a] text-sm text-zinc-300 border border-zinc-800 rounded-md px-4 py-2 outline-none focus:border-zinc-500 transition-colors placeholder-zinc-700">
+            
+            <button id="sortBtn" onclick="toggleSortMode()" class="w-10 h-10 shrink-0 bg-[#0a0a0a] border border-zinc-800 rounded-md flex items-center justify-center text-lg text-zinc-400 hover:text-white transition-colors" title="Sort: Latest">
+                🕒
+            </button>
+
+        </div>
+
+        <div class="max-w-5xl mx-auto px-2 mb-10 flex gap-3 overflow-x-auto whitespace-nowrap" style="scrollbar-width: none;">
+            <button onclick="setCategory('all')" id="cat-all" class="cat-btn px-5 py-2 rounded-full text-[10px] uppercase tracking-widest font-bold transition-all bg-zinc-200 text-black border border-zinc-200">All</button>
+            
+            <button onclick="setCategory('sketch')" id="cat-sketch" class="cat-btn px-5 py-2 rounded-full text-[10px] uppercase tracking-widest font-bold transition-all bg-transparent text-zinc-500 border border-zinc-800 hover:text-white">🎨 Sketches</button>
+            
+            <button onclick="setCategory('poetry')" id="cat-poetry" class="cat-btn px-5 py-2 rounded-full text-[10px] uppercase tracking-widest font-bold transition-all bg-transparent text-zinc-500 border border-zinc-800 hover:text-white">✍️ Poetry</button>
+            
+            <button onclick="setCategory('thought')" id="cat-thought" class="cat-btn px-5 py-2 rounded-full text-[10px] uppercase tracking-widest font-bold transition-all bg-transparent text-zinc-500 border border-zinc-800 hover:text-white">💭 Thoughts</button>
+            <button onclick="setCategory('3d')" id="cat-3d" class="cat-btn px-5 py-2 rounded-full text-[10px] uppercase tracking-widest font-bold transition-all bg-transparent text-zinc-500 border border-zinc-800 hover:text-white">🧊 3D Models</button>
+        </div>
+                <div id="mainGrid" class="grid grid-cols-2 md:grid-cols-3 gap-6 max-w-5xl mx-auto pb-20 px-2">
+            <div class="col-span-full flex flex-col justify-center items-center py-32 w-full">
+                <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-zinc-500 mb-4"></div>
+                <p class="text-zinc-500 uppercase text-[10px] tracking-[0.3em] font-sans animate-pulse text-center whitespace-nowrap">LOADING SKETCHES...</p>
+            </div>
+        </div>
+        
+                <div class="flex justify-center pb-20 mt-8">
+            <button onclick="loadMoreUserPosts()" class="px-6 py-3 border border-zinc-800 rounded-full text-[10px] uppercase tracking-widest text-zinc-400 hover:bg-zinc-900 hover:text-white transition-all font-sans">
+                Load More Sketches
+            </button>
+        </div>
+        
+        
+    <div id="modal" class="hidden fixed inset-0 bg-black z-[3000] overflow-y-auto">
+        <button onclick="closeModal()" class="fixed top-6 right-6 text-4xl font-thin z-[3100] hover:text-red-500 transition-colors">&times;</button>
+        <div id="modalContent" class="max-w-2xl mx-auto p-6 pt-24 pb-20"></div>
+    </div>
+    <div id="imageLightbox" class="fixed inset-0 z-[100] bg-black/95 hidden flex justify-center items-center opacity-0 transition-opacity duration-300 backdrop-blur-sm" onclick="closeLightbox()">
+        
+        
+        <img id="lightboxImg" src="" class="max-w-[95vw] max-h-[90vh] object-contain rounded-md shadow-2xl scale-90 transition-transform duration-300 pointer-events-none">
+        
+    </div>
+
+    <script src="index.js"></script>
+</body>
+</html>

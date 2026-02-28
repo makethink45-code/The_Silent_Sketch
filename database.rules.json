@@ -1,0 +1,17 @@
+{
+  "rules": {
+    ".read": true,
+    "aboutUs": {
+      ".write": "auth != null && auth.uid === 'saTUUiyeQaXjAYLoPOn6yV2gl8m1'"
+    },
+    "posts": {
+      "$postId": {
+        ".write": "auth != null && auth.uid === 'saTUUiyeQaXjAYLoPOn6yV2gl8m1'",
+        "views": { ".write": true },
+        "postLikes": { ".write": true },
+        "comments": { ".write": true },
+        "likes": { ".write": true }
+      }
+    }
+  }
+}

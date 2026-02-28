@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Author | The Silent Sketch</title>
+
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-database-compat.js"></script>
+
+    <script src="config.js"></script>
+
+    <link href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        body { background: #050505; color: white; font-family: 'Georgia', serif; }
+        .back-btn { font-family: sans-serif; }
+    </style>
+</head>
+<body class="p-6 md:p-12">
+
+    <div class="max-w-3xl mx-auto">
+        <div class="flex justify-between items-center mb-16 border-b border-zinc-800 pb-6 mt-8">
+            <h1 class="text-xl md:text-3xl font-light tracking-[0.3em] uppercase text-zinc-400">The Author</h1>
+            <button onclick="window.location.href='index.html'" class="back-btn text-[10px] text-zinc-500 uppercase tracking-widest hover:text-white transition-colors">➔ Back to Gallery</button>
+        </div>
+
+        <div class="mb-20 mt-10">
+            <p id="authorBio" class="text-lg md:text-2xl leading-relaxed text-zinc-300 italic font-light text-center px-4">
+                Loading story...
+            </p>
+        </div>
+
+       <div id="authorGallery" class="flex overflow-x-auto gap-4 pb-20 snap-x snap-mandatory" style="scrollbar-width: none;">
+    </div>
+
+    <script>
+        // Database se Live Data laane ka jaadu
+        function loadAboutData() {
+            db.ref('aboutUs').on('value', (snap) => {
+                const data = snap.val();
+                
+                if(data) {
+                    // 1. Bio Set Karein
+                    if(data.bio) {
+                        document.getElementById('authorBio').innerText = `"${data.bio}"`;
+                    } else {
+                        document.getElementById('authorBio').innerText = "The silent sketcher prefers to speak through art.";
+                    }
+
+                    // 2. Photos Set Karein
+                    const gallery = document.getElementById('authorGallery');
+                    const images = data.images || [];
+                    
+                    if(images.length > 0) {
+    gallery.innerHTML = images.map(img => `
+        <div class="snap-center overflow-hidden border border-zinc-900 rounded-sm shrink-0" style="flex: 0 0 85%;">
+<img 
+  src="${img.replace('/upload/', '/upload/w_1000,q_auto,f_auto/')}" 
+  loading="lazy"
+  class="w-full h-auto object-cover">        </div>
+    `).join('');
+
+} else {
+                        gallery.innerHTML = '';
+                    }
+                } else {
+                    document.getElementById('authorBio').innerText = "The silent sketcher prefers to speak through art.";
+                }
+            });
+        }
+
+        // Data laana shuru karo
+        loadAboutData();
+    </script>
+</body>
+</html>
